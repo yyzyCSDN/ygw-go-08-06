@@ -8,6 +8,11 @@ type Manager struct {
 }
 
 func (m Manager) Within(ctx context.Context, work func(context.Context, *Scope) error) error {
+	if existing := ScopeFromContext(ctx); existing != nil {
+		return WithSavepoint(existing, func() error {
+			return work(ctx, existing)
+		})
+	}
 	tx, err := m.Driver.Begin(ctx, m.Options)
 	if err != nil {
 		return err
