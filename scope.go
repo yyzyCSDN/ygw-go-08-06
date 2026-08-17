@@ -19,4 +19,14 @@ func (s *Scope) AfterCommit(hook func()) {
 		s.hooks = append(s.hooks, hook)
 	}
 }
-func (s *Scope) Hooks() []func() { return s.hooks }
+// Hooks returns a snapshot of the registered after-commit callbacks.
+//
+// The returned slice is a copy: callers (e.g. monitoring code that inspects the
+// list for statistics before commit) may freely mutate, re-slice, or append to it
+// without affecting the callbacks that the transaction will execute at commit
+// time. The original registration order is preserved.
+func (s *Scope) Hooks() []func() {
+	out := make([]func(), len(s.hooks))
+	copy(out, s.hooks)
+	return out
+}
