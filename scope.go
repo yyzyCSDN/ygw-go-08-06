@@ -19,4 +19,4 @@ func (s *Scope) AfterCommit(hook func()) {
 		s.hooks = append(s.hooks, hook)
 	}
 }
-func (s *Scope) Hooks() []func() { return s.hooks }
+func (s *Scope) Hooks() []func() { return append([]func(){}, s.hooks...) }
