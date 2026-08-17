@@ -17,5 +17,5 @@ func RetrySerialization(ctx context.Context, attempts int, work func() error) er
 			return last
 		}
 	}
-	return fmt.Errorf("transaction retries exhausted: %v", last)
+	return fmt.Errorf("transaction retries exhausted: %w", last)
 }
