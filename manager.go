@@ -15,6 +15,13 @@ func (m Manager) Within(ctx context.Context, work func(context.Context, *Scope) 
 	if err != nil {
 		return err
 	}
+	// A driver may report a not-ready connection by returning a nil
+	// transaction together with a nil error. Treat that as an explicit
+	// creation failure so the business callback never runs against a nil
+	// transaction (which would panic on the first balance read).
+	if tx == nil {
+		return ErrNilTransaction
+	}
 	scope := &Scope{tx: tx}
 	workCtx := context.WithValue(ctx, scopeKey{}, scope)
 	if err := work(workCtx, scope); err != nil {
