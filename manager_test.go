@@ -27,3 +27,17 @@ func TestWithinCommitAndRollback(t *testing.T) {
 		t.Fatalf("rollback left balance %d", balance)
 	}
 }
+
+type nilDriver struct{}
+
+func (nilDriver) Begin(context.Context, Options) (Transaction, error) { return nil, nil }
+
+func TestWithinRejectsNilTransaction(t *testing.T) {
+	err := (Manager{Driver: nilDriver{}}).Within(context.Background(), func(_ context.Context, scope *Scope) error {
+		_, err := scope.Transaction().Balance("account")
+		return err
+	})
+	if !errors.Is(err, ErrNilTransaction) {
+		t.Fatalf("expected nil transaction error, got %v", err)
+	}
+}

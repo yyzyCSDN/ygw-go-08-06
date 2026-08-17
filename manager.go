@@ -15,6 +15,9 @@ func (m Manager) Within(ctx context.Context, work func(context.Context, *Scope) 
 	if err != nil {
 		return err
 	}
+	if tx == nil {
+		return ErrNilTransaction
+	}
 	scope := &Scope{tx: tx}
 	workCtx := context.WithValue(ctx, scopeKey{}, scope)
 	if err := work(workCtx, scope); err != nil {
