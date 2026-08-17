@@ -11,7 +11,7 @@ func (m Manager) Within(ctx context.Context, work func(context.Context, *Scope) 
 	if existing := ScopeFromContext(ctx); existing != nil {
 		return work(ctx, existing)
 	}
-	tx, err := m.Driver.Begin(context.Background(), m.Options)
+	tx, err := m.Driver.Begin(ctx, m.Options)
 	if err != nil {
 		return err
 	}

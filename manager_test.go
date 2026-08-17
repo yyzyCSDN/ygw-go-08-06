@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestWithinCommitAndRollback(t *testing.T) {
@@ -25,5 +26,29 @@ func TestWithinCommitAndRollback(t *testing.T) {
 	}
 	if balance, _ := driver.Balance("alice"); balance != 70 {
 		t.Fatalf("rollback left balance %d", balance)
+	}
+}
+
+type waitingDriver struct{}
+
+func (waitingDriver) Begin(ctx context.Context, _ Options) (Transaction, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(200 * time.Millisecond):
+		return nil, errors.New("begin kept waiting")
+	}
+}
+
+func TestWithinPassesCancellationToBegin(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	started := time.Now()
+	err := (Manager{Driver: waitingDriver{}}).Within(ctx, func(context.Context, *Scope) error { return nil })
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline, got %v", err)
+	}
+	if elapsed := time.Since(started); elapsed > 100*time.Millisecond {
+		t.Fatalf("begin cancellation took %s", elapsed)
 	}
 }
